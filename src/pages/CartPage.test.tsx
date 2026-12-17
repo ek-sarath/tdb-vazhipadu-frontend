@@ -26,3 +26,30 @@ test('an empty cart links to the offerings', () => {
   expect(screen.getByText(/Your cart is empty/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Choose offerings' })).toHaveAttribute('href', '/')
 })
+
+test('2 Pushpanjali at ₹30 and 1 Archana at ₹50 shows a total of ₹110', async () => {
+  renderApp('/?temple=krishna')
+  await addOffering('Pushpanjali')
+  await addOffering('Archana')
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (2)' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Increase Pushpanjali' }))
+
+  expect(screen.getByText('₹60')).toBeInTheDocument()
+  expect(screen.getByText('Total: ₹110')).toBeInTheDocument()
+})
+
+test('items can be reduced and removed', async () => {
+  renderApp('/?temple=krishna')
+  await addOffering('Pushpanjali')
+  await addOffering('Pushpanjali')
+  await addOffering('Archana')
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (3)' }))
+
+  const decrease = screen.getByRole('button', { name: 'Decrease Pushpanjali' })
+  await userEvent.click(decrease)
+  expect(decrease).toBeDisabled()
+  expect(screen.getByText('Total: ₹80')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Remove Pushpanjali' }))
+  expect(screen.getByText('Total: ₹50')).toBeInTheDocument()
+})
