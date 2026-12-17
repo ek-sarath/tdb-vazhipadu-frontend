@@ -1,10 +1,16 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { apiConfig } from '../api/client'
-import { orders } from '../api/orders'
+import { createOrder, orders } from '../api/orders'
 import { getToday } from '../lib/dates'
 import { renderApp } from '../test/renderApp'
+
+// createOrder still works as normal, but a test can replace one call.
+vi.mock('../api/orders', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/orders')>()
+  return { ...actual, createOrder: vi.fn(actual.createOrder) }
+})
 
 /** Adds one Pushpanjali (₹30), then fills in the order form. */
 async function prepareOrder() {
@@ -36,7 +42,7 @@ test('a failed order keeps the cart and form, and a retry works', async () => {
   apiConfig.failureRate = 1
   await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Your order was not placed.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t confirm your order.')
   expect(orders).toHaveLength(before)
   expect(screen.getByText('Total: ₹30')).toBeInTheDocument()
   expect(screen.getByLabelText("Devotee's name")).toHaveValue('Anjali')
@@ -69,4 +75,22 @@ test('offerings added while the order is being sent stay in the cart', async () 
   expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
   expect(screen.getByRole('listitem')).toHaveTextContent('Archana')
+})
+
+test('a retry after the reply was lost does not create a second order', async () => {
+  const before = orders.length
+  await prepareOrder()
+  // The API saves the order, but the devotee only sees a failure.
+  vi.mocked(createOrder).mockImplementationOnce(async (request) => {
+    await createOrder(request)
+    throw new Error('The connection was lost.')
+  })
+  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('The connection was lost.')
+  expect(orders).toHaveLength(before + 1)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
+
+  expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+  expect(orders).toHaveLength(before + 1)
 })

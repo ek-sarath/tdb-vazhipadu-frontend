@@ -74,8 +74,8 @@ export function CartPage() {
           />
           {placeOrder.isError && (
             <p role="alert" className="mt-4 text-red-800">
-              Your order was not placed. {placeOrder.error.message} Your cart and details are still
-              here, so you can try again.
+              We couldn’t confirm your order. {placeOrder.error.message} Your cart and details are
+              still here, so you can try again.
             </p>
           )}
         </>
