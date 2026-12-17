@@ -1,6 +1,7 @@
+import { onlineManager } from '@tanstack/react-query'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { expect, onTestFinished, test } from 'vitest'
 import { apiConfig } from '../api/client'
 import { renderApp } from '../test/renderApp'
 
@@ -76,6 +77,15 @@ test('a failed offerings load can be tried again', async () => {
 
   apiConfig.failureRate = 0
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
+})
+
+test('still loads when the browser reports being offline', async () => {
+  onlineManager.setOnline(false)
+  onTestFinished(() => onlineManager.setOnline(true))
+
+  renderApp('/?temple=krishna')
 
   expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
 })
