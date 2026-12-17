@@ -5,6 +5,7 @@ import { apiConfig } from '../api/client'
 
 // Tests run without delays or random failures, unless a test sets its own failure rate.
 beforeEach(() => {
+  localStorage.clear()
   Object.assign(apiConfig, { minDelayMs: 0, maxDelayMs: 0, failureRate: 0 })
 })
 
