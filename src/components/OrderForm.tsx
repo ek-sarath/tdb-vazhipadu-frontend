@@ -31,6 +31,8 @@ export function OrderForm({ onSubmit, onChange, isSending }: OrderFormProps) {
   const today = getToday()
   const errors: OrderFormErrors = wasSubmitted ? validateOrderForm(values, today) : {}
 
+  const errorCount = Object.keys(errors).length
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setWasSubmitted(true)
@@ -75,6 +77,11 @@ export function OrderForm({ onSubmit, onChange, isSending }: OrderFormProps) {
       <FormField id="date" label="Date of the offering" error={errors.date}>
         <input type="date" min={today} {...fieldProps('date')} />
       </FormField>
+      {errorCount > 0 && (
+        <p role="alert" className="text-red-800">
+          {errorCount === 1 ? '1 field needs' : `${errorCount} fields need`} correcting.
+        </p>
+      )}
       <button
         type="submit"
         // Not `disabled`, which would drop keyboard focus. The page ignores extra submits.

@@ -12,7 +12,9 @@ async function addOffering(name: string) {
 test('offerings added to the cart are still there after a refresh', async () => {
   renderApp('/?temple=krishna')
   await addOffering('Pushpanjali')
+  expect(screen.getByRole('status')).toHaveTextContent('Pushpanjali added. Cart: 1.')
   await addOffering('Pushpanjali')
+  expect(screen.getByRole('status')).toHaveTextContent('Pushpanjali added. Cart: 2.')
   expect(screen.getByRole('link', { name: 'Cart (2)' })).toBeInTheDocument()
 
   // A refresh starts the app again, with only what the browser has saved.
@@ -37,7 +39,7 @@ test('2 Pushpanjali at ₹30 and 1 Archana at ₹50 shows a total of ₹110', as
   await userEvent.click(screen.getByRole('button', { name: 'Increase Pushpanjali' }))
 
   expect(screen.getByText('₹60')).toBeInTheDocument()
-  expect(screen.getByText('Total: ₹110')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Total: ₹110')
 })
 
 test('items can be reduced and removed', async () => {

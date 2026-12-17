@@ -53,7 +53,10 @@ export function CartLines({ onRemove }: { onRemove: () => void }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-right text-lg font-bold">Total: {formatRupees(cartTotal(cart))}</p>
+      {/* role="status" makes screen readers announce the new total. */}
+      <p role="status" className="mt-4 text-right text-lg font-bold">
+        Total: {formatRupees(cartTotal(cart))}
+      </p>
     </>
   )
 }
