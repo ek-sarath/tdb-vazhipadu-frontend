@@ -155,8 +155,9 @@ export function OrdersPage() {
         {message}
       </p>
 
-      {orders.isLoadingError && (
-        <ErrorMessage message="Could not load the orders." onRetry={orders.refetch} />
+      {/* If older rows are already here, they stay on screen below the error. */}
+      {orders.isError && (
+        <ErrorMessage message="Could not load the latest orders." onRetry={orders.refetch} />
       )}
 
       {isEmpty && !isLoading && (

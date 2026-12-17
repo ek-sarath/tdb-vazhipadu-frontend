@@ -66,7 +66,7 @@ test.each([
 test('a failed load can be tried again', async () => {
   apiConfig.failureRate = 1
   renderApp('/orders')
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the orders.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the latest orders.')
 
   apiConfig.failureRate = 0
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -222,4 +222,16 @@ test('a failed cancel leaves the order unchanged and can be tried again', async 
 
   expect(await within(row).findByRole('cell', { name: 'Cancelled' })).toBeInTheDocument()
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('a failed reload shows an error and keeps the rows already loaded', async () => {
+  renderApp('/orders')
+  await screen.findByRole('table')
+  await userEvent.click(screen.getByRole('link', { name: 'Offerings' }))
+
+  apiConfig.failureRate = 1
+  await userEvent.click(screen.getByRole('link', { name: 'Orders' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the latest orders.')
+  expect(screen.getByRole('table')).toBeInTheDocument()
 })
