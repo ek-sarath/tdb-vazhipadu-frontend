@@ -6,12 +6,14 @@ import type { Order, OrdersPage as OrdersPageData, OrderStatus, OrdersQuery } fr
 import { CancelOrderDialog } from '../components/CancelOrderDialog'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const statuses: OrderStatus[] = ['Pending', 'Completed', 'Cancelled']
 
 const PHONE_DELAY_MS = 300
 
 export function OrdersPage() {
+  usePageTitle('Orders')
   const [searchParams, setSearchParams] = useSearchParams()
   const [phoneText, setPhoneText] = useState(searchParams.get('phone') ?? '')
   const phoneTimer = useRef<number>(undefined)
@@ -92,8 +94,16 @@ export function OrdersPage() {
     document.getElementById(cancelledOrder.id)?.focus()
   }
 
+  async function retryLoad() {
+    const result = await orders.refetch()
+    // The Try again button is gone after a success, so focus needs a new place.
+    if (result.isSuccess) heading.current?.focus()
+  }
+
   const { data } = orders
   const isLoading = orders.isPending || orders.isPlaceholderData
+  // Still true while retrying, so that the Try again button stays on screen.
+  const hasLoadError = orders.isError || (isLoading && orders.errorUpdateCount > 0)
   const isEmpty = data?.orders.length === 0
 
   let message = ''
@@ -156,8 +166,12 @@ export function OrdersPage() {
       </p>
 
       {/* If older rows are already here, they stay on screen below the error. */}
-      {orders.isError && (
-        <ErrorMessage message="Could not load the latest orders." onRetry={orders.refetch} />
+      {hasLoadError && (
+        <ErrorMessage
+          message="Could not load the latest orders."
+          isRetrying={orders.isFetching}
+          onRetry={retryLoad}
+        />
       )}
 
       {isEmpty && !isLoading && (

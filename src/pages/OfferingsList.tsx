@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getOfferings } from '../api/temples'
 import type { Offering } from '../api/types'
+import { cartCount } from '../cart/cart'
 import { useCart } from '../cart/useCart'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { ReplaceCartDialog } from '../components/ReplaceCartDialog'
@@ -12,19 +13,36 @@ export function OfferingsList({ templeId }: { templeId: string }) {
   // The offering waiting for the devotee to agree to replace their cart
   const [replacement, setReplacement] = useState<Offering | null>(null)
   const [search, setSearch] = useState('')
+  const [addedName, setAddedName] = useState('')
+  const [hasRetried, setHasRetried] = useState(false)
   const offerings = useQuery({
     queryKey: ['offerings', templeId],
     queryFn: () => getOfferings(templeId),
   })
 
+  function addAndAnnounce(offering: Offering) {
+    add(offering)
+    setAddedName(offering.name)
+  }
+
   function handleAdd(offering: Offering) {
     const isFromAnotherTemple = cart.templeId !== null && cart.templeId !== offering.templeId
     if (isFromAnotherTemple) setReplacement(offering)
-    else add(offering)
+    else addAndAnnounce(offering)
   }
 
-  if (offerings.isLoadingError) {
-    return <ErrorMessage message="Could not load the offerings." onRetry={offerings.refetch} />
+  // Still true while retrying, so that the Try again button stays on screen.
+  if (!offerings.data && offerings.errorUpdateCount > 0) {
+    return (
+      <ErrorMessage
+        message="Could not load the offerings."
+        isRetrying={offerings.isFetching}
+        onRetry={() => {
+          setHasRetried(true)
+          offerings.refetch()
+        }}
+      />
+    )
   }
 
   if (!offerings.data) {
@@ -52,16 +70,18 @@ export function OfferingsList({ templeId }: { templeId: string }) {
       <input
         id="search"
         type="search"
+        // After a retry the Try again button is gone, so focus moves here.
+        autoFocus={hasRetried}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         className="mt-1 w-full rounded border border-gray-500 p-2 sm:w-80"
       />
 
-      {matches.length === 0 && (
-        <p role="status" className="mt-4">
-          No offerings match “{search.trim()}”.
-        </p>
-      )}
+      {/* Always on the page, as screen readers only announce changes to a region they know. */}
+      <p role="status" className={matches.length === 0 ? 'mt-4' : 'sr-only'}>
+        {matches.length === 0 && `No offerings match “${search.trim()}”.`}
+        {matches.length > 0 && addedName && `${addedName} added. Cart: ${cartCount(cart)}.`}
+      </p>
 
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {matches.map((offering) => (
@@ -86,7 +106,7 @@ export function OfferingsList({ templeId }: { templeId: string }) {
 
       {replacement && (
         <ReplaceCartDialog
-          onReplace={() => add(replacement)}
+          onReplace={() => addAndAnnounce(replacement)}
           onClose={() => setReplacement(null)}
         />
       )}

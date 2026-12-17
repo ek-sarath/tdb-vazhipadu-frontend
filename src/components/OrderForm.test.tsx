@@ -21,6 +21,7 @@ test('shows a message next to each invalid field and moves to the first one', as
   expect(screen.getByLabelText('Date of the offering')).toHaveAccessibleDescription(
     'Choose the date of the offering.',
   )
+  expect(screen.getByRole('alert')).toHaveTextContent('4 fields need correcting.')
   expect(onSubmit).not.toHaveBeenCalled()
 
   await userEvent.type(name, 'Anjali')

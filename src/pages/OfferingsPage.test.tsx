@@ -1,5 +1,5 @@
 import { onlineManager } from '@tanstack/react-query'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, onTestFinished, test } from 'vitest'
 import { apiConfig } from '../api/client'
@@ -64,7 +64,7 @@ test('a failed temple load can be tried again', async () => {
   apiConfig.failureRate = 0
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
-  expect(await screen.findByLabelText('Temple')).toBeInTheDocument()
+  expect(await screen.findByLabelText('Temple')).toHaveFocus()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
 
@@ -80,6 +80,7 @@ test('a failed offerings load can be tried again', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
   expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
+  expect(screen.getByLabelText('Search offerings')).toHaveFocus()
 })
 
 test('says so when a temple has no active offerings', async () => {
@@ -113,4 +114,18 @@ test('shows that offerings are loading', async () => {
 
   expect(screen.getByRole('status')).toHaveTextContent('Loading offerings')
   expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
+})
+
+test('the retry button keeps focus while it is trying and if it fails again', async () => {
+  apiConfig.failureRate = 1
+  renderApp()
+  const button = await screen.findByRole('button', { name: 'Try again' })
+
+  Object.assign(apiConfig, { minDelayMs: 50, maxDelayMs: 50 })
+  await userEvent.click(button)
+  expect(button).toHaveTextContent('Trying again…')
+  expect(button).toHaveFocus()
+
+  await waitFor(() => expect(button).toHaveTextContent('Try again'))
+  expect(button).toHaveFocus()
 })

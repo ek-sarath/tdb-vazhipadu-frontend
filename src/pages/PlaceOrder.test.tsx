@@ -26,7 +26,7 @@ async function prepareOrder() {
 test('double-clicking Place order creates one order, then confirms it and empties the cart', async () => {
   const before = orders.length
   await prepareOrder()
-  apiConfig.minDelayMs = apiConfig.maxDelayMs = 50
+  apiConfig.minDelayMs = apiConfig.maxDelayMs = 300
   await userEvent.dblClick(screen.getByRole('button', { name: 'Place order' }))
 
   expect(await screen.findByRole('heading', { name: 'Order placed' })).toHaveFocus()
