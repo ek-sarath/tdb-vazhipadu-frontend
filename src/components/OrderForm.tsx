@@ -1,7 +1,12 @@
 import { useState, type SubmitEvent } from 'react'
 import { getToday } from '../lib/dates'
 import { nakshatras } from '../lib/nakshatras'
-import { validateOrderForm, type OrderFormErrors, type OrderFormValues } from '../lib/orderForm'
+import {
+  normalisePhone,
+  validateOrderForm,
+  type OrderFormErrors,
+  type OrderFormValues,
+} from '../lib/orderForm'
 import { FormField } from './FormField'
 
 const fieldStyle = 'mt-1 w-full rounded border border-gray-500 bg-white p-2'
@@ -26,7 +31,7 @@ export function OrderForm({ onSubmit }: { onSubmit: (values: OrderFormValues) =>
     const currentErrors = validateOrderForm(values, today)
     const firstInvalid = fieldOrder.find((field) => currentErrors[field])
     if (firstInvalid) document.getElementById(firstInvalid)?.focus()
-    else onSubmit(values)
+    else onSubmit({ ...values, name: values.name.trim(), phone: normalisePhone(values.phone) })
   }
 
   function fieldProps(field: keyof OrderFormValues) {
