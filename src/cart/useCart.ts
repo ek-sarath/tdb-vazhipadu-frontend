@@ -1,5 +1,5 @@
 import { createContext, use } from 'react'
-import type { Offering } from '../api/types'
+import type { Offering, OrderLine } from '../api/types'
 import type { Cart } from './cart'
 
 interface CartContextValue {
@@ -7,7 +7,7 @@ interface CartContextValue {
   add: (offering: Offering) => void
   changeQuantity: (offeringId: string, quantity: number) => void
   remove: (offeringId: string) => void
-  clear: () => void
+  removeOrdered: (lines: OrderLine[]) => void
 }
 
 export const CartContext = createContext<CartContextValue | null>(null)

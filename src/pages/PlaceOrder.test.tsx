@@ -55,3 +55,18 @@ test('opening the confirmation page directly shows that there is no order', () =
   renderApp('/confirmation')
   expect(screen.getByRole('heading', { name: 'No order to show' })).toBeInTheDocument()
 })
+
+test('offerings added while the order is being sent stay in the cart', async () => {
+  await prepareOrder()
+  apiConfig.minDelayMs = apiConfig.maxDelayMs = 500
+  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
+  apiConfig.minDelayMs = apiConfig.maxDelayMs = 0
+
+  await userEvent.click(screen.getByRole('link', { name: 'Offerings' }))
+  await userEvent.selectOptions(await screen.findByLabelText('Temple'), 'Sree Krishna Temple')
+  await userEvent.click(await screen.findByRole('button', { name: 'Add to cart: Archana' }))
+
+  expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
+  expect(screen.getByRole('listitem')).toHaveTextContent('Archana')
+})
