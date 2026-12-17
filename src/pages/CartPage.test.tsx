@@ -53,3 +53,21 @@ test('items can be reduced and removed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Remove Pushpanjali' }))
   expect(screen.getByText('Total: ₹50')).toBeInTheDocument()
 })
+
+test('asks before replacing a cart from another temple', async () => {
+  renderApp('/?temple=krishna')
+  await addOffering('Pushpanjali')
+  await userEvent.selectOptions(screen.getByLabelText('Temple'), 'Sree Mahadeva Temple')
+
+  await addOffering('Jaladhara')
+  await userEvent.click(screen.getByRole('button', { name: 'Keep my cart' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
+  expect(screen.getByRole('listitem')).toHaveTextContent('Pushpanjali')
+
+  await userEvent.click(screen.getByRole('link', { name: 'Offerings' }))
+  await userEvent.selectOptions(await screen.findByLabelText('Temple'), 'Sree Mahadeva Temple')
+  await addOffering('Jaladhara')
+  await userEvent.click(screen.getByRole('button', { name: 'Replace cart' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
+  expect(screen.getByRole('listitem')).toHaveTextContent('Jaladhara')
+})

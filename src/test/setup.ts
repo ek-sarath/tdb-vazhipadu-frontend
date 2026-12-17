@@ -10,3 +10,12 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+// jsdom has no showModal or close, so these copy just enough of the browser's behaviour.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+  this.dispatchEvent(new Event('close'))
+}
