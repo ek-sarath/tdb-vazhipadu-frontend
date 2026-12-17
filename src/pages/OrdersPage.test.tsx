@@ -235,3 +235,18 @@ test('a failed reload shows an error and keeps the rows already loaded', async (
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the latest orders.')
   expect(screen.getByRole('table')).toBeInTheDocument()
 })
+
+test('retrying a failed filter keeps the focus, then moves it to the heading', async () => {
+  renderApp('/orders')
+  await screen.findByRole('table')
+  apiConfig.failureRate = 1
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Pending')
+  const button = await screen.findByRole('button', { name: 'Try again' })
+
+  Object.assign(apiConfig, { minDelayMs: 100, maxDelayMs: 100, failureRate: 0 })
+  await userEvent.click(button)
+  expect(button).toHaveTextContent('Trying again…')
+  expect(button).toHaveFocus()
+
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Orders' })).toHaveFocus())
+})

@@ -101,9 +101,9 @@ export function OrdersPage() {
   }
 
   const { data } = orders
-  // Still true while retrying a first load, so that the Try again button stays on screen.
-  const hasLoadError = orders.isError || (orders.isPending && orders.errorUpdateCount > 0)
   const isLoading = orders.isPending || orders.isPlaceholderData
+  // Still true while retrying, so that the Try again button stays on screen.
+  const hasLoadError = orders.isError || (isLoading && orders.errorUpdateCount > 0)
   const isEmpty = data?.orders.length === 0
 
   let message = ''
