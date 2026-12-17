@@ -23,7 +23,7 @@ export function CartPage() {
           <CartLines />
           <h2 className="mt-8 text-xl font-bold">Devotee details</h2>
           {/* P3 replaces this message by placing the order. */}
-          <OrderForm onSubmit={() => setIsReady(true)} />
+          <OrderForm onSubmit={() => setIsReady(true)} onChange={() => setIsReady(false)} />
           {isReady && (
             <p role="status" className="mt-4">
               Your details are complete.

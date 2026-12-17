@@ -12,7 +12,13 @@ import { FormField } from './FormField'
 const fieldStyle = 'mt-1 w-full rounded border border-gray-500 bg-white p-2'
 const fieldOrder = ['name', 'phone', 'nakshatra', 'date'] as const
 
-export function OrderForm({ onSubmit }: { onSubmit: (values: OrderFormValues) => void }) {
+interface OrderFormProps {
+  onSubmit: (values: OrderFormValues) => void
+  /** Called when any field changes, so that the page can clear its last message. */
+  onChange: () => void
+}
+
+export function OrderForm({ onSubmit, onChange }: OrderFormProps) {
   const [values, setValues] = useState<OrderFormValues>({
     name: '',
     phone: '',
@@ -38,8 +44,10 @@ export function OrderForm({ onSubmit }: { onSubmit: (values: OrderFormValues) =>
     return {
       id: field,
       value: values[field],
-      onChange: (event: { target: { value: string } }) =>
-        setValues({ ...values, [field]: event.target.value }),
+      onChange: (event: { target: { value: string } }) => {
+        setValues({ ...values, [field]: event.target.value })
+        onChange()
+      },
       'aria-invalid': Boolean(errors[field]),
       'aria-describedby': errors[field] ? `${field}-error` : undefined,
       className: fieldStyle,
