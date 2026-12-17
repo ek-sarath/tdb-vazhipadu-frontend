@@ -1,5 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { addToCart, changeQuantity, loadCart, removeFromCart, saveCart } from './cart'
+import {
+  addToCart,
+  changeQuantity,
+  loadCart,
+  removeFromCart,
+  removeOrdered,
+  saveCart,
+} from './cart'
 import { CartContext } from './useCart'
 
 /** Shares the cart with the whole app, and saves it in the browser after every change. */
@@ -23,6 +30,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         changeQuantity: (id, quantity) =>
           setCart((current) => changeQuantity(current, id, quantity)),
         remove: (id) => setCart((current) => removeFromCart(current, id)),
+        removeOrdered: (lines) => setCart((current) => removeOrdered(current, lines)),
       }}
     >
       {children}

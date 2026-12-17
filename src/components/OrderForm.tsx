@@ -16,9 +16,10 @@ interface OrderFormProps {
   onSubmit: (values: OrderFormValues) => void
   /** Called when any field changes, so that the page can clear its last message. */
   onChange: () => void
+  isSending: boolean
 }
 
-export function OrderForm({ onSubmit, onChange }: OrderFormProps) {
+export function OrderForm({ onSubmit, onChange, isSending }: OrderFormProps) {
   const [values, setValues] = useState<OrderFormValues>({
     name: '',
     phone: '',
@@ -76,9 +77,11 @@ export function OrderForm({ onSubmit, onChange }: OrderFormProps) {
       </FormField>
       <button
         type="submit"
-        className="rounded bg-blue-800 px-4 py-3 font-medium text-white hover:bg-blue-900"
+        // Not `disabled`, which would drop keyboard focus. The page ignores extra submits.
+        aria-disabled={isSending}
+        className="rounded bg-blue-800 px-4 py-3 font-medium text-white hover:bg-blue-900 aria-disabled:bg-gray-600"
       >
-        Place order
+        {isSending ? 'Placing order…' : 'Place order'}
       </button>
     </form>
   )

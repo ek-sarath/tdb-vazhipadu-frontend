@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { Header } from './components/Header'
 import { CartPage } from './pages/CartPage'
+import { ConfirmationPage } from './pages/ConfirmationPage'
 import { OfferingsPage } from './pages/OfferingsPage'
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<OfferingsPage />} />
           <Route path="/cart" element={<CartPage />} />
+          <Route path="/confirmation" element={<ConfirmationPage />} />
         </Routes>
       </main>
     </div>
