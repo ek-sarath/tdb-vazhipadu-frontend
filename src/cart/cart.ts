@@ -48,6 +48,20 @@ export function removeFromCart(cart: Cart, offeringId: string): Cart {
   return lines.length === 0 ? emptyCart : { ...cart, lines }
 }
 
+/** Takes out what was ordered. Anything added while the order was being sent stays. */
+export function removeOrdered(
+  cart: Cart,
+  ordered: Pick<CartLine, 'offeringId' | 'quantity'>[],
+): Cart {
+  const lines = cart.lines
+    .map((line) => {
+      const match = ordered.find(({ offeringId }) => offeringId === line.offeringId)
+      return match ? { ...line, quantity: line.quantity - match.quantity } : line
+    })
+    .filter((line) => line.quantity > 0)
+  return lines.length === 0 ? emptyCart : { ...cart, lines }
+}
+
 export function cartTotal(cart: Cart): number {
   return cart.lines.reduce((total, line) => total + line.price * line.quantity, 0)
 }

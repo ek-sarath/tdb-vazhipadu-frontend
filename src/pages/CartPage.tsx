@@ -8,7 +8,7 @@ import { OrderForm } from '../components/OrderForm'
 import type { OrderFormValues } from '../lib/orderForm'
 
 export function CartPage() {
-  const { cart, clear } = useCart()
+  const { cart, removeOrdered } = useCart()
   const navigate = useNavigate()
   // A ref changes at once. State would change on the next render, after a fast second click.
   const isSending = useRef(false)
@@ -17,7 +17,7 @@ export function CartPage() {
   const placeOrder = useMutation({
     mutationFn: createOrder,
     onSuccess: (order) => {
-      clear()
+      removeOrdered(order.lines)
       // Replaces the cart page, so that Back doesn't return to the sent form.
       navigate('/confirmation', { replace: true, state: { order } })
     },
@@ -74,8 +74,8 @@ export function CartPage() {
           />
           {placeOrder.isError && (
             <p role="alert" className="mt-4 text-red-800">
-              Your order was not placed. {placeOrder.error.message} Your cart and details are still
-              here, so you can try again.
+              We couldn’t confirm your order. {placeOrder.error.message} Your cart and details are
+              still here, so you can try again.
             </p>
           )}
         </>
