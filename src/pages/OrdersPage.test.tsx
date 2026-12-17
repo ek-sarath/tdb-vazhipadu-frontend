@@ -1,9 +1,13 @@
-import { screen } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { BrowserRouter } from 'react-router'
 import { beforeEach, expect, test } from 'vitest'
+import App from '../App'
 import { apiConfig } from '../api/client'
 import { orders } from '../api/orders'
 import { createSeedOrders } from '../api/seedOrders'
+import { createQueryClient } from '../lib/queryClient'
 import { renderApp } from '../test/renderApp'
 
 beforeEach(() => {
@@ -18,6 +22,17 @@ async function expectPage(text: string) {
 /** The rows without the heading row. */
 function getOrderRows() {
   return screen.getAllByRole('row').slice(1)
+}
+
+/** Like renderApp, but with the real browser URL, which survives a refresh. */
+function openInBrowser() {
+  return render(
+    <QueryClientProvider client={createQueryClient()}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </QueryClientProvider>,
+  )
 }
 
 test('lists orders in pages', async () => {
@@ -55,4 +70,106 @@ test('a failed load can be tried again', async () => {
 
   await expectPage('Page 1 of 5')
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('filtering by status shows only matching orders and goes back to page 1', async () => {
+  renderApp('/orders?page=2')
+  await expectPage('Page 2 of 5')
+
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Pending')
+
+  await expectPage('Page 1 of 3')
+  expect(screen.getAllByRole('cell', { name: 'Pending' })).toHaveLength(10)
+  expect(getOrderRows()).toHaveLength(10)
+})
+
+test('refreshing keeps the filters and the page', async () => {
+  window.history.replaceState(null, '', '/orders')
+  const { unmount } = openInBrowser()
+  await expectPage('Page 1 of 5')
+
+  await userEvent.type(screen.getByLabelText('Phone number'), '9847')
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Completed')
+  await waitFor(() => expect(window.location.search).toContain('phone=9847'))
+  await expectPage('Page 1 of 2')
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }))
+  await expectPage('Page 2 of 2')
+
+  unmount()
+  openInBrowser()
+
+  await expectPage('Page 2 of 2')
+  expect(screen.getByLabelText('Status')).toHaveValue('Completed')
+  expect(screen.getByLabelText('Phone number')).toHaveValue('9847')
+  expect(getOrderRows()).toHaveLength(9)
+})
+
+test('Back restores the earlier phone search', async () => {
+  window.history.replaceState(null, '', '/orders?phone=0137')
+  openInBrowser()
+  await expectPage('Page 1 of 1')
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Completed')
+  await userEvent.clear(screen.getByLabelText('Phone number'))
+  await waitFor(() => expect(window.location.search).toBe('?status=Completed'))
+
+  window.history.back()
+
+  await waitFor(() => expect(screen.getByLabelText('Phone number')).toHaveValue('0137'))
+  expect(screen.getByLabelText('Status')).toHaveValue('')
+})
+
+test('filters by part of a phone number', async () => {
+  renderApp('/orders?page=2')
+  await expectPage('Page 2 of 5')
+
+  await userEvent.type(screen.getByLabelText('Phone number'), '0137')
+
+  await expectPage('Page 1 of 1')
+  expect(getOrderRows()).toHaveLength(1)
+  expect(screen.getByRole('cell', { name: '9847010137' })).toBeInTheDocument()
+})
+
+test('a waiting phone search keeps a status chosen after typing', async () => {
+  renderApp('/orders')
+  await expectPage('Page 1 of 5')
+
+  await userEvent.type(screen.getByLabelText('Phone number'), '9847014')
+  await userEvent.selectOptions(screen.getByLabelText('Status'), 'Pending')
+
+  // 7 orders match this phone search, and 5 of those are pending.
+  await expectPage('Page 1 of 1')
+  expect(screen.getByLabelText('Phone number')).toHaveValue('9847014')
+  expect(screen.getByLabelText('Status')).toHaveValue('Pending')
+  expect(getOrderRows()).toHaveLength(5)
+  expect(screen.getAllByRole('cell', { name: 'Pending' })).toHaveLength(5)
+})
+
+test('filters by offering date', async () => {
+  const { offeringDate } = orders[0]
+  renderApp('/orders')
+  await expectPage('Page 1 of 5')
+
+  fireEvent.change(screen.getByLabelText('Offering date'), { target: { value: offeringDate } })
+
+  await expectPage('Page 1 of 1')
+  expect(getOrderRows()).toHaveLength(2)
+  expect(screen.getByRole('cell', { name: 'ORD-1001' })).toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'ORD-1002' })).toBeInTheDocument()
+})
+
+test('ignores an unknown status and a badly formed date in the URL', async () => {
+  renderApp('/orders?status=Lost&date=tomorrow')
+  await expectPage('Page 1 of 5')
+  expect(screen.getByLabelText('Status')).toHaveValue('')
+})
+
+test('says so when no orders match, and can clear the filters', async () => {
+  renderApp('/orders?phone=5555555&status=Pending')
+  expect(await screen.findByText('No orders match these filters.')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+  await expectPage('Page 1 of 5')
+  expect(screen.getByLabelText('Phone number')).toHaveValue('')
+  expect(screen.getByRole('heading', { name: 'Orders' })).toHaveFocus()
 })

@@ -1,15 +1,70 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOrders } from '../api/orders'
-import type { Order, OrdersQuery } from '../api/types'
+import type { Order, OrderStatus, OrdersQuery } from '../api/types'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
 
+const statuses: OrderStatus[] = ['Pending', 'Completed', 'Cancelled']
+
+const PHONE_DELAY_MS = 300
+
 export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [phoneText, setPhoneText] = useState(searchParams.get('phone') ?? '')
+  const phoneTimer = useRef<number>(undefined)
+  const heading = useRef<HTMLHeadingElement>(null)
 
-  // The API corrects a page that is out of range.
-  const query: OrdersQuery = { page: Number(searchParams.get('page')) || 1 }
+  // The newest filters. The delayed phone search reads them here, because the searchParams it
+  // started with may be out of date by the time it runs.
+  const latestParams = useRef(searchParams)
+
+  // Back, Forward or a link changed the URL, so the phone box follows it.
+  useEffect(() => {
+    if (searchParams.toString() === latestParams.current.toString()) return
+    latestParams.current = searchParams
+    clearTimeout(phoneTimer.current)
+    setPhoneText(searchParams.get('phone') ?? '')
+  }, [searchParams])
+
+  // A search still waiting must not change the URL after leaving this page.
+  useEffect(() => () => clearTimeout(phoneTimer.current), [])
+
+  function setParam(name: 'date' | 'status' | 'phone' | 'page', value: string) {
+    const params = new URLSearchParams(latestParams.current)
+    if (value) params.set(name, value)
+    else params.delete(name)
+    // Any filter change goes back to page 1.
+    if (name !== 'page') params.delete('page')
+
+    latestParams.current = params
+    // Typed filters replace the history entry, so Back doesn't go through every keystroke.
+    setSearchParams(params, { replace: name === 'phone' || name === 'date' })
+  }
+
+  function searchPhone(text: string) {
+    setPhoneText(text)
+    clearTimeout(phoneTimer.current)
+    phoneTimer.current = window.setTimeout(() => setParam('phone', text.trim()), PHONE_DELAY_MS)
+  }
+
+  function clearFilters() {
+    clearTimeout(phoneTimer.current)
+    setPhoneText('')
+    latestParams.current = new URLSearchParams()
+    setSearchParams(latestParams.current)
+    // The button that was pressed disappears, so focus needs a new place.
+    heading.current?.focus()
+  }
+
+  // Values in the URL that are not valid are ignored. The API corrects a page out of range.
+  const query: OrdersQuery = {
+    date: parseDate(searchParams.get('date')),
+    status: statuses.find((status) => status === searchParams.get('status')),
+    phone: searchParams.get('phone') ?? '',
+    page: Number(searchParams.get('page')) || 1,
+  }
 
   const orders = useQuery({
     queryKey: ['orders', query],
@@ -19,40 +74,95 @@ export function OrdersPage() {
   })
 
   const { data } = orders
+  const isLoading = orders.isPending || orders.isPlaceholderData
+  const isEmpty = data?.orders.length === 0
 
-  let status = ''
-  if (orders.isPending || orders.isPlaceholderData) status = 'Loading orders…'
-  else if (data) status = `Page ${data.page} of ${data.totalPages}`
+  let message = ''
+  if (isLoading) message = 'Loading orders…'
+  else if (isEmpty) message = 'No orders match these filters.'
+  else if (data) message = `Page ${data.page} of ${data.totalPages}`
 
   return (
     <>
-      <h2 className="mt-4 text-xl font-semibold">Orders</h2>
+      <h2 ref={heading} tabIndex={-1} className="mt-4 text-xl font-semibold">
+        Orders
+      </h2>
+
+      <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div>
+          <label htmlFor="date" className="block font-medium">
+            Offering date
+          </label>
+          <input
+            id="date"
+            type="date"
+            value={query.date ?? ''}
+            onChange={(event) => setParam('date', event.target.value)}
+            className={filterStyle}
+          />
+        </div>
+        <div>
+          <label htmlFor="status" className="block font-medium">
+            Status
+          </label>
+          <select
+            id="status"
+            value={query.status ?? ''}
+            onChange={(event) => setParam('status', event.target.value)}
+            className={filterStyle}
+          >
+            <option value="">All</option>
+            {statuses.map((status) => (
+              <option key={status}>{status}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="phone" className="block font-medium">
+            Phone number
+          </label>
+          <input
+            id="phone"
+            type="search"
+            inputMode="tel"
+            value={phoneText}
+            onChange={(event) => searchPhone(event.target.value)}
+            className={filterStyle}
+          />
+        </div>
+      </div>
 
       <p role="status" className="mt-4">
-        {status}
+        {message}
       </p>
 
       {orders.isLoadingError && (
         <ErrorMessage message="Could not load the orders." onRetry={orders.refetch} />
       )}
 
-      {data && (
+      {isEmpty && !isLoading && (
+        <button type="button" onClick={clearFilters} className={`mt-4 ${buttonStyle}`}>
+          Clear filters
+        </button>
+      )}
+
+      {data && !isEmpty && (
         <>
           <OrdersTable orders={data.orders} />
           <nav aria-label="Pages" className="mt-4 flex gap-3">
             <button
               type="button"
               disabled={data.page === 1}
-              onClick={() => setSearchParams({ page: String(data.page - 1) })}
-              className={pageButtonStyle}
+              onClick={() => setParam('page', String(data.page - 1))}
+              className={buttonStyle}
             >
               Previous
             </button>
             <button
               type="button"
               disabled={data.page === data.totalPages}
-              onClick={() => setSearchParams({ page: String(data.page + 1) })}
-              className={pageButtonStyle}
+              onClick={() => setParam('page', String(data.page + 1))}
+              className={buttonStyle}
             >
               Next
             </button>
@@ -63,7 +173,9 @@ export function OrdersPage() {
   )
 }
 
-const pageButtonStyle =
+const filterStyle = 'mt-1 h-11 w-full rounded border border-gray-500 bg-white p-2'
+
+const buttonStyle =
   'rounded border border-gray-500 px-4 py-2 font-medium hover:bg-gray-100 disabled:opacity-50'
 
 // On phones each cell is a line of a card, with its column name in front, taken from data-label.
@@ -122,4 +234,9 @@ function OrdersTable({ orders }: { orders: Order[] }) {
 /** Formats 2026-12-17 as 17 Dec 2026. The added time makes JavaScript read it as a local date. */
 function formatDate(date: string): string {
   return new Date(`${date}T00:00`).toLocaleDateString('en-IN', { dateStyle: 'medium' })
+}
+
+function parseDate(text: string | null): string | undefined {
+  const isDate = text && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
+  return isDate ? text : undefined
 }
