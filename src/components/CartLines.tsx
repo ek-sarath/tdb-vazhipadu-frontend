@@ -39,17 +39,20 @@ export function CartLines({ onRemove }: { onRemove: () => void }) {
                 +
               </button>
             </div>
-            <p className="w-24 text-right font-medium">{formatRupees(price * quantity)}</p>
-            <button
-              type="button"
-              onClick={() => {
-                remove(offeringId)
-                onRemove()
-              }}
-              className="py-2 text-red-800 underline"
-            >
-              Remove{' '}<span className="sr-only">{name}</span>
-            </button>
+            {/* A second row on phones */}
+            <div className="flex w-full items-center justify-between sm:w-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  remove(offeringId)
+                  onRemove()
+                }}
+                className="py-2 text-red-800 underline"
+              >
+                Remove{' '}<span className="sr-only">{name}</span>
+              </button>
+              <p className="w-24 text-right font-medium">{formatRupees(price * quantity)}</p>
+            </div>
           </li>
         ))}
       </ul>
