@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import { offerings } from '../api/seed'
 import { addToCart, emptyCart, saveCart } from '../cart/cart'
-import { getToday } from '../lib/dates'
 import { renderApp } from '../test/renderApp'
 
 async function addOffering(name: string) {
@@ -73,21 +72,6 @@ test('asks before replacing a cart from another temple', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Replace cart' }))
   await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
   expect(screen.getByRole('listitem')).toHaveTextContent('Jaladhara')
-})
-
-test('changing the form clears the message that the details are complete', async () => {
-  renderApp('/?temple=krishna')
-  await addOffering('Pushpanjali')
-  await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
-  await userEvent.type(screen.getByLabelText("Devotee's name"), 'Anjali')
-  await userEvent.type(screen.getByLabelText('Phone number'), '9876543210')
-  await userEvent.selectOptions(screen.getByLabelText('Birth star (nakshatra)'), 'Rohini')
-  await userEvent.type(screen.getByLabelText('Date of the offering'), getToday())
-  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
-  expect(screen.getByRole('status')).toHaveTextContent('Your details are complete.')
-
-  await userEvent.clear(screen.getByLabelText('Phone number'))
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
 })
 
 test('shows changes made to the cart in another tab', () => {

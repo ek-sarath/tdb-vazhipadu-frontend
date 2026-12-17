@@ -6,7 +6,7 @@ import { OrderForm } from './OrderForm'
 
 test('shows a message next to each invalid field and moves to the first one', async () => {
   const onSubmit = vi.fn()
-  render(<OrderForm onSubmit={onSubmit} onChange={() => {}} />)
+  render(<OrderForm onSubmit={onSubmit} onChange={() => {}} isSending={false} />)
   await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
 
   const name = screen.getByLabelText("Devotee's name")
@@ -31,7 +31,7 @@ test('shows a message next to each invalid field and moves to the first one', as
 test('submits valid details, with the name and phone number tidied up', async () => {
   const onSubmit = vi.fn()
   const today = getToday()
-  render(<OrderForm onSubmit={onSubmit} onChange={() => {}} />)
+  render(<OrderForm onSubmit={onSubmit} onChange={() => {}} isSending={false} />)
 
   await userEvent.type(screen.getByLabelText("Devotee's name"), ' Anjali ')
   await userEvent.type(screen.getByLabelText('Phone number'), '+91 98765-43210')

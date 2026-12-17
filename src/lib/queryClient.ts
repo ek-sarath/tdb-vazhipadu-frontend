@@ -9,6 +9,7 @@ export function createQueryClient() {
         // By default queries wait silently while offline, which looks like endless loading.
         networkMode: 'always',
       },
+      mutations: { networkMode: 'always' },
     },
   })
 }
