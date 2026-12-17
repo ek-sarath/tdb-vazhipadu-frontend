@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getOfferings } from '../api/temples'
+import { useCart } from '../cart/useCart'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
 
 export function OfferingsList({ templeId }: { templeId: string }) {
+  const { add } = useCart()
   const [search, setSearch] = useState('')
   const offerings = useQuery({
     queryKey: ['offerings', templeId],
@@ -55,10 +57,19 @@ export function OfferingsList({ templeId }: { templeId: string }) {
         {matches.map((offering) => (
           <li
             key={offering.id}
-            className="flex justify-between gap-4 rounded border border-gray-300 p-4"
+            className="flex items-center justify-between gap-4 rounded border border-gray-300 p-4"
           >
-            <span className="font-medium">{offering.name}</span>
-            <span>{formatRupees(offering.price)}</span>
+            <div>
+              <p className="font-medium">{offering.name}</p>
+              <p>{formatRupees(offering.price)}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => add(offering)}
+              className="shrink-0 rounded bg-blue-800 px-4 py-2 font-medium text-white hover:bg-blue-900"
+            >
+              Add to cart<span className="sr-only">: {offering.name}</span>
+            </button>
           </li>
         ))}
       </ul>
