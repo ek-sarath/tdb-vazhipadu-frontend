@@ -1,9 +1,12 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useCart } from '../cart/useCart'
 import { CartLines } from '../components/CartLines'
+import { OrderForm } from '../components/OrderForm'
 
 export function CartPage() {
   const { cart } = useCart()
+  const [isReady, setIsReady] = useState(false)
 
   return (
     <>
@@ -16,7 +19,17 @@ export function CartPage() {
           </Link>
         </p>
       ) : (
-        <CartLines />
+        <>
+          <CartLines />
+          <h2 className="mt-8 text-xl font-bold">Devotee details</h2>
+          {/* P3 replaces this message by placing the order. */}
+          <OrderForm onSubmit={() => setIsReady(true)} />
+          {isReady && (
+            <p role="status" className="mt-4">
+              Your details are complete.
+            </p>
+          )}
+        </>
       )}
     </>
   )
