@@ -23,7 +23,7 @@ test('double-clicking Place order creates one order, then confirms it and emptie
   apiConfig.minDelayMs = apiConfig.maxDelayMs = 50
   await userEvent.dblClick(screen.getByRole('button', { name: 'Place order' }))
 
-  expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Order placed' })).toHaveFocus()
   expect(orders).toHaveLength(before + 1)
   expect(screen.getByText(orders[before]?.id ?? 'no order')).toBeInTheDocument()
   expect(screen.getByText('₹30')).toBeInTheDocument()
