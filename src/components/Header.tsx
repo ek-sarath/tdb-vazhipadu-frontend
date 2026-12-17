@@ -11,6 +11,7 @@ export function Header() {
       <nav className="flex gap-4 font-medium text-blue-800 underline">
         <Link to="/">Offerings</Link>
         <Link to="/cart">Cart ({cartCount(cart)})</Link>
+        <Link to="/orders">Orders</Link>
       </nav>
     </header>
   )

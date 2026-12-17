@@ -39,6 +39,22 @@ export interface Order {
   status: OrderStatus
 }
 
+export interface OrdersQuery {
+  /** Offering date, YYYY-MM-DD */
+  date?: string
+  status?: OrderStatus
+  /** Any part of the phone number */
+  phone?: string
+  page: number
+}
+
+export interface OrdersPage {
+  orders: Order[]
+  /** The page returned, which differs from the one asked for if that was out of range */
+  page: number
+  totalPages: number
+}
+
 export interface CreateOrderRequest {
   /** Identifies one attempt to order. Sending it again returns the same order. */
   requestId: string
