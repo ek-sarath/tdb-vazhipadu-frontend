@@ -12,6 +12,7 @@ export function OfferingsList({ templeId }: { templeId: string }) {
   // The offering waiting for the devotee to agree to replace their cart
   const [replacement, setReplacement] = useState<Offering | null>(null)
   const [search, setSearch] = useState('')
+  const [hasRetried, setHasRetried] = useState(false)
   const offerings = useQuery({
     queryKey: ['offerings', templeId],
     queryFn: () => getOfferings(templeId),
@@ -23,8 +24,18 @@ export function OfferingsList({ templeId }: { templeId: string }) {
     else add(offering)
   }
 
-  if (offerings.isLoadingError) {
-    return <ErrorMessage message="Could not load the offerings." onRetry={offerings.refetch} />
+  // Still true while retrying, so that the Try again button stays on screen.
+  if (!offerings.data && offerings.errorUpdateCount > 0) {
+    return (
+      <ErrorMessage
+        message="Could not load the offerings."
+        isRetrying={offerings.isFetching}
+        onRetry={() => {
+          setHasRetried(true)
+          offerings.refetch()
+        }}
+      />
+    )
   }
 
   if (!offerings.data) {
@@ -52,6 +63,8 @@ export function OfferingsList({ templeId }: { templeId: string }) {
       <input
         id="search"
         type="search"
+        // After a retry the Try again button is gone, so focus moves here.
+        autoFocus={hasRetried}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         className="mt-1 w-full rounded border border-gray-500 p-2 sm:w-80"

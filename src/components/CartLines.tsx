@@ -5,7 +5,8 @@ import { formatRupees } from '../lib/money'
 const quantityButton =
   'size-10 rounded border border-gray-500 text-lg disabled:border-gray-300 disabled:text-gray-400'
 
-export function CartLines() {
+/** onRemove is called after a line is removed, as its button had the keyboard focus. */
+export function CartLines({ onRemove }: { onRemove: () => void }) {
   const { cart, changeQuantity, remove } = useCart()
 
   return (
@@ -41,7 +42,10 @@ export function CartLines() {
             <p className="w-24 text-right font-medium">{formatRupees(price * quantity)}</p>
             <button
               type="button"
-              onClick={() => remove(offeringId)}
+              onClick={() => {
+                remove(offeringId)
+                onRemove()
+              }}
               className="py-2 text-red-800 underline"
             >
               Remove{' '}<span className="sr-only">{name}</span>

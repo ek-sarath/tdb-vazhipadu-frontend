@@ -54,6 +54,7 @@ test('items can be reduced and removed', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: 'Remove Pushpanjali' }))
   expect(screen.getByText('Total: ₹50')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Your cart' })).toHaveFocus()
 })
 
 test('asks before replacing a cart from another temple', async () => {

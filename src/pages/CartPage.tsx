@@ -10,6 +10,7 @@ import type { OrderFormValues } from '../lib/orderForm'
 export function CartPage() {
   const { cart, removeOrdered } = useCart()
   const navigate = useNavigate()
+  const heading = useRef<HTMLHeadingElement>(null)
   // A ref changes at once. State would change on the next render, after a fast second click.
   const isSending = useRef(false)
   const lastAttempt = useRef({ details: '', requestId: '' })
@@ -51,7 +52,9 @@ export function CartPage() {
 
   return (
     <>
-      <h2 className="mt-4 text-xl font-bold">Your cart</h2>
+      <h2 ref={heading} tabIndex={-1} className="mt-4 text-xl font-bold">
+        Your cart
+      </h2>
       {cart.lines.length === 0 ? (
         <p className="mt-4">
           Your cart is empty.{' '}
@@ -64,7 +67,7 @@ export function CartPage() {
           {/* The cart can't change while its order is being sent. */}
           <fieldset disabled={placeOrder.isPending}>
             <legend className="sr-only">Offerings in your cart</legend>
-            <CartLines />
+            <CartLines onRemove={() => heading.current?.focus()} />
           </fieldset>
           <h2 className="mt-8 text-xl font-bold">Devotee details</h2>
           <OrderForm

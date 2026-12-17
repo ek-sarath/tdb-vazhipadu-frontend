@@ -92,7 +92,15 @@ export function OrdersPage() {
     document.getElementById(cancelledOrder.id)?.focus()
   }
 
+  async function retryLoad() {
+    const result = await orders.refetch()
+    // The Try again button is gone after a success, so focus needs a new place.
+    if (result.isSuccess) heading.current?.focus()
+  }
+
   const { data } = orders
+  // Still true while retrying a first load, so that the Try again button stays on screen.
+  const hasLoadError = orders.isError || (orders.isPending && orders.errorUpdateCount > 0)
   const isLoading = orders.isPending || orders.isPlaceholderData
   const isEmpty = data?.orders.length === 0
 
@@ -156,8 +164,12 @@ export function OrdersPage() {
       </p>
 
       {/* If older rows are already here, they stay on screen below the error. */}
-      {orders.isError && (
-        <ErrorMessage message="Could not load the latest orders." onRetry={orders.refetch} />
+      {hasLoadError && (
+        <ErrorMessage
+          message="Could not load the latest orders."
+          isRetrying={orders.isFetching}
+          onRetry={retryLoad}
+        />
       )}
 
       {isEmpty && !isLoading && (
