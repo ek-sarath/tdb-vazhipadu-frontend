@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, onTestFinished, test } from 'vitest'
 import { apiConfig } from '../api/client'
+import { offerings } from '../api/seed'
 import { renderApp } from '../test/renderApp'
 
 test('asks the devotee to pick a temple, with none preselected', async () => {
@@ -81,11 +82,35 @@ test('a failed offerings load can be tried again', async () => {
   expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
 })
 
+test('says so when a temple has no active offerings', async () => {
+  const active = offerings.filter((offering) => offering.templeId === 'krishna' && offering.active)
+  active.forEach((offering) => (offering.active = false))
+  onTestFinished(() => active.forEach((offering) => (offering.active = true)))
+
+  renderApp('/?temple=krishna')
+
+  expect(
+    await screen.findByText('No offerings are available at this temple.'),
+  ).toBeInTheDocument()
+})
+
 test('still loads when the browser reports being offline', async () => {
   onlineManager.setOnline(false)
   onTestFinished(() => onlineManager.setOnline(true))
 
   renderApp('/?temple=krishna')
 
+  expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
+})
+
+test('shows that offerings are loading', async () => {
+  renderApp()
+  const picker = await screen.findByLabelText('Temple')
+
+  // Without a delay, loading ends before the test can see it.
+  Object.assign(apiConfig, { minDelayMs: 100, maxDelayMs: 100 })
+  await userEvent.selectOptions(picker, 'Sree Krishna Temple')
+
+  expect(screen.getByRole('status')).toHaveTextContent('Loading offerings')
   expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
 })
