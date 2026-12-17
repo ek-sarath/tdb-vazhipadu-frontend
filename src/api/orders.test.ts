@@ -53,3 +53,12 @@ test.each(['Completed', 'Cancelled'])('refuses to cancel a %s order', async (sta
   await expect(cancelOrder(order.id)).rejects.toThrow('Only pending orders can be cancelled.')
   expect(order.status).toBe(status)
 })
+
+test('finds a phone number typed with +91 and spaces', async () => {
+  const phone = orders[0]?.phone ?? ''
+  const typed = `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`
+  const result = await getOrders({ phone: typed, page: 1 })
+
+  expect(result.orders.length).toBeGreaterThan(0)
+  expect(result.orders.every((order) => order.phone === phone)).toBe(true)
+})

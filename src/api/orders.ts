@@ -1,5 +1,6 @@
 import { MAX_QUANTITY } from '../cart/cart'
 import { getToday } from '../lib/dates'
+import { normalisePhone } from '../lib/orderForm'
 import { respond } from './client'
 import { offerings } from './seed'
 import { createSeedOrders } from './seedOrders'
@@ -61,8 +62,8 @@ export function createOrder(request: CreateOrderRequest): Promise<Order> {
 /** Returns one page of matching orders, latest offering date first. */
 export function getOrders({ date, status, phone = '', page }: OrdersQuery): Promise<OrdersPage> {
   return respond(() => {
-    // Staff may type the number with spaces or hyphens.
-    const phonePart = phone.replace(/[\s-]/g, '')
+    // Staff may type spaces, hyphens or +91, but orders keep only the 10 digits.
+    const phonePart = normalisePhone(phone)
 
     const matches = orders
       .filter(
