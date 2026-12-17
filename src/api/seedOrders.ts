@@ -1,3 +1,4 @@
+import { toDateString } from '../lib/dates'
 import { offerings, temples } from './seed'
 import type { Order, OrderStatus } from './types'
 
@@ -18,9 +19,7 @@ const devotees = [
 function dateFromToday(days: number): string {
   const date = new Date()
   date.setDate(date.getDate() + days)
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
+  return toDateString(date)
 }
 
 function createOrder(index: number): Order {
