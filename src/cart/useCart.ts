@@ -7,6 +7,7 @@ interface CartContextValue {
   add: (offering: Offering) => void
   changeQuantity: (offeringId: string, quantity: number) => void
   remove: (offeringId: string) => void
+  clear: () => void
 }
 
 export const CartContext = createContext<CartContextValue | null>(null)
