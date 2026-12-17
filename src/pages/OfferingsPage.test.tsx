@@ -27,3 +27,28 @@ test("shows the temple's active offerings with prices, and hides inactive ones",
   expect(screen.getAllByRole('listitem')).toHaveLength(7)
   expect(screen.queryByText('Udayasthamana Pooja')).not.toBeInTheDocument()
 })
+
+test('search shows matching offerings and hides the rest', async () => {
+  renderApp('/?temple=krishna')
+  await userEvent.type(await screen.findByLabelText('Search offerings'), ' push ')
+
+  expect(screen.getByText('Pushpanjali')).toBeInTheDocument()
+  expect(screen.queryByText('Archana')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')).toHaveLength(1)
+})
+
+test('says so when no offering matches the search', async () => {
+  renderApp('/?temple=krishna')
+  await userEvent.type(await screen.findByLabelText('Search offerings'), 'xyz')
+
+  expect(screen.getByRole('status')).toHaveTextContent('No offerings match “xyz”.')
+})
+
+test('changing temple clears the search', async () => {
+  renderApp('/?temple=krishna')
+  await userEvent.type(await screen.findByLabelText('Search offerings'), 'push')
+  await userEvent.selectOptions(screen.getByLabelText('Temple'), 'Sree Mahadeva Temple')
+
+  expect(await screen.findByText('Jaladhara')).toBeInTheDocument()
+  expect(screen.getByLabelText('Search offerings')).toHaveValue('')
+})
