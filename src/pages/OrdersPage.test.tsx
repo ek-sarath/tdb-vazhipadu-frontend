@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrowserRouter } from 'react-router'
 import { beforeEach, expect, test } from 'vitest'
@@ -172,4 +172,51 @@ test('says so when no orders match, and can clear the filters', async () => {
   await expectPage('Page 1 of 5')
   expect(screen.getByLabelText('Phone number')).toHaveValue('')
   expect(screen.getByRole('heading', { name: 'Orders' })).toHaveFocus()
+})
+
+test('a cancelled order shows as cancelled without loading again', async () => {
+  renderApp('/orders?status=Pending')
+  await expectPage('Page 1 of 3')
+  const row = screen.getByRole('row', { name: /ORD-1050/ })
+
+  await userEvent.click(within(row).getByRole('button', { name: 'Cancel order ORD-1050' }))
+  const dialog = screen.getByRole('dialog', { name: 'Cancel order ORD-1050?' })
+  expect(dialog).toHaveTextContent('Parvathy Unni')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }))
+
+  // The row stays, although the filter is Pending, because the list is not loaded again.
+  expect(await within(row).findByRole('cell', { name: 'Cancelled' })).toBeInTheDocument()
+  expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(row).toHaveFocus()
+})
+
+test('keeping the order changes nothing', async () => {
+  renderApp('/orders')
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel order ORD-1050' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Keep order' }))
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(orders.find(({ id }) => id === 'ORD-1050')?.status).toBe('Pending')
+})
+
+test('a failed cancel leaves the order unchanged and can be tried again', async () => {
+  renderApp('/orders')
+  const open = await screen.findByRole('button', { name: 'Cancel order ORD-1050' })
+  const row = screen.getByRole('row', { name: /ORD-1050/ })
+  await userEvent.click(open)
+  const dialog = screen.getByRole('dialog')
+
+  apiConfig.failureRate = 1
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }))
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Could not cancel the order.')
+  expect(within(row).getByRole('cell', { name: 'Pending' })).toBeInTheDocument()
+  expect(orders.find(({ id }) => id === 'ORD-1050')?.status).toBe('Pending')
+
+  apiConfig.failureRate = 0
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel order' }))
+
+  expect(await within(row).findByRole('cell', { name: 'Cancelled' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

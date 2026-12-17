@@ -1,8 +1,9 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getOrders } from '../api/orders'
-import type { Order, OrderStatus, OrdersQuery } from '../api/types'
+import type { Order, OrdersPage as OrdersPageData, OrderStatus, OrdersQuery } from '../api/types'
+import { CancelOrderDialog } from '../components/CancelOrderDialog'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
 
@@ -14,6 +15,8 @@ export function OrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [phoneText, setPhoneText] = useState(searchParams.get('phone') ?? '')
   const phoneTimer = useRef<number>(undefined)
+  const [orderToCancel, setOrderToCancel] = useState<Order>()
+  const queryClient = useQueryClient()
   const heading = useRef<HTMLHeadingElement>(null)
 
   // The newest filters. The delayed phone search reads them here, because the searchParams it
@@ -72,6 +75,22 @@ export function OrdersPage() {
     // Keeps the old rows and the page buttons on screen while the next page loads.
     placeholderData: keepPreviousData,
   })
+
+  function showCancelled(cancelledOrder: Order) {
+    // Update the row where it is. Loading again could remove it under a Pending filter.
+    queryClient.setQueriesData<OrdersPageData>(
+      { queryKey: ['orders'] },
+      (page) =>
+        page && {
+          ...page,
+          orders: page.orders.map((order) =>
+            order.id === cancelledOrder.id ? cancelledOrder : order,
+          ),
+        },
+    )
+    // The row's Cancel button disappears, so focus moves to the row.
+    document.getElementById(cancelledOrder.id)?.focus()
+  }
 
   const { data } = orders
   const isLoading = orders.isPending || orders.isPlaceholderData
@@ -148,7 +167,7 @@ export function OrdersPage() {
 
       {data && !isEmpty && (
         <>
-          <OrdersTable orders={data.orders} />
+          <OrdersTable orders={data.orders} onCancel={setOrderToCancel} />
           <nav aria-label="Pages" className="mt-4 flex gap-3">
             <button
               type="button"
@@ -169,6 +188,14 @@ export function OrdersPage() {
           </nav>
         </>
       )}
+
+      {orderToCancel && (
+        <CancelOrderDialog
+          order={orderToCancel}
+          onCancelled={showCancelled}
+          onClose={() => setOrderToCancel(undefined)}
+        />
+      )}
     </>
   )
 }
@@ -182,8 +209,13 @@ const buttonStyle =
 const cellStyle =
   'py-1 md:p-2 max-md:flex max-md:gap-2 max-md:before:w-24 max-md:before:shrink-0 max-md:before:font-medium max-md:before:content-[attr(data-label)]'
 
+interface OrdersTableProps {
+  orders: Order[]
+  onCancel: (order: Order) => void
+}
+
 /** One table for all screens: below the md width, CSS shows each row as a card. */
-function OrdersTable({ orders }: { orders: Order[] }) {
+function OrdersTable({ orders, onCancel }: OrdersTableProps) {
   return (
     <table className="mt-4 w-full text-left max-md:block">
       <thead className="max-md:hidden">
@@ -195,12 +227,15 @@ function OrdersTable({ orders }: { orders: Order[] }) {
           <th className="p-2">Offerings</th>
           <th className="p-2">Total</th>
           <th className="p-2">Status</th>
+          <th className="p-2">Action</th>
         </tr>
       </thead>
       <tbody className="max-md:block">
         {orders.map((order) => (
           <tr
             key={order.id}
+            id={order.id}
+            tabIndex={-1}
             className="border-gray-300 max-md:mb-3 max-md:block max-md:rounded max-md:border max-md:p-4 md:border-b"
           >
             <td data-label="Order" className={`${cellStyle} whitespace-nowrap`}>
@@ -223,6 +258,18 @@ function OrdersTable({ orders }: { orders: Order[] }) {
             </td>
             <td data-label="Status" className={cellStyle}>
               {order.status}
+            </td>
+            <td className="py-1 md:p-2">
+              {order.status === 'Pending' && (
+                <button
+                  type="button"
+                  aria-label={`Cancel order ${order.id}`}
+                  onClick={() => onCancel(order)}
+                  className="rounded border border-red-800 px-3 py-1 font-medium text-red-800 hover:bg-red-50"
+                >
+                  Cancel
+                </button>
+              )}
             </td>
           </tr>
         ))}

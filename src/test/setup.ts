@@ -9,3 +9,12 @@ beforeEach(() => {
 })
 
 afterEach(cleanup)
+
+// jsdom has no showModal or close. These only open and close the dialog, without moving focus.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+  this.dispatchEvent(new Event('close'))
+}
