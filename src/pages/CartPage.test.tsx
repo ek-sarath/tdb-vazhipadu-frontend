@@ -1,6 +1,8 @@
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
+import { offerings } from '../api/seed'
+import { addToCart, emptyCart, saveCart } from '../cart/cart'
 import { getToday } from '../lib/dates'
 import { renderApp } from '../test/renderApp'
 
@@ -86,4 +88,12 @@ test('changing the form clears the message that the details are complete', async
 
   await userEvent.clear(screen.getByLabelText('Phone number'))
   expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
+test('shows changes made to the cart in another tab', () => {
+  renderApp('/cart')
+  saveCart(offerings.slice(0, 2).reduce(addToCart, emptyCart))
+  act(() => void window.dispatchEvent(new StorageEvent('storage')))
+
+  expect(screen.getAllByRole('listitem')).toHaveLength(2)
 })

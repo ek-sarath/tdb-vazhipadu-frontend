@@ -8,6 +8,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => saveCart(cart), [cart])
 
+  // The browser sends this event when another tab saves the cart, which keeps the tabs the same.
+  useEffect(() => {
+    const reload = () => setCart(loadCart())
+    window.addEventListener('storage', reload)
+    return () => window.removeEventListener('storage', reload)
+  }, [])
+
   return (
     <CartContext
       value={{
