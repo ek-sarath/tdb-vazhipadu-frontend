@@ -9,7 +9,7 @@ export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
       <p>{message}</p>
       <button
         type="button"
-        onClick={onRetry}
+        onClick={() => onRetry()}
         className="mt-2 rounded bg-red-800 px-4 py-2 font-medium text-white hover:bg-red-900"
       >
         Try again
