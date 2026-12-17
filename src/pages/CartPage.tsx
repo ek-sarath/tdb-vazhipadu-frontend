@@ -6,8 +6,10 @@ import { useCart } from '../cart/useCart'
 import { CartLines } from '../components/CartLines'
 import { OrderForm } from '../components/OrderForm'
 import type { OrderFormValues } from '../lib/orderForm'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export function CartPage() {
+  usePageTitle('Cart')
   const { cart, removeOrdered } = useCart()
   const navigate = useNavigate()
   const heading = useRef<HTMLHeadingElement>(null)

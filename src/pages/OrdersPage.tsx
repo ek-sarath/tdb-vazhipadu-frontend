@@ -6,12 +6,14 @@ import type { Order, OrdersPage as OrdersPageData, OrderStatus, OrdersQuery } fr
 import { CancelOrderDialog } from '../components/CancelOrderDialog'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const statuses: OrderStatus[] = ['Pending', 'Completed', 'Cancelled']
 
 const PHONE_DELAY_MS = 300
 
 export function OrdersPage() {
+  usePageTitle('Orders')
   const [searchParams, setSearchParams] = useSearchParams()
   const [phoneText, setPhoneText] = useState(searchParams.get('phone') ?? '')
   const phoneTimer = useRef<number>(undefined)

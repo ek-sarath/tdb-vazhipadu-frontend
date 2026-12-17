@@ -3,9 +3,11 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { getTemples } from '../api/temples'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { usePageTitle } from '../lib/usePageTitle'
 import { OfferingsList } from './OfferingsList'
 
 export function OfferingsPage() {
+  usePageTitle('Offerings')
   const [searchParams, setSearchParams] = useSearchParams()
   const [hasRetried, setHasRetried] = useState(false)
   const temples = useQuery({ queryKey: ['temples'], queryFn: getTemples })

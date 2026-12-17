@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { Order } from '../api/types'
 import { formatRupees } from '../lib/money'
+import { usePageTitle } from '../lib/usePageTitle'
 
 export function ConfirmationPage() {
   // The cart page passes the order here. It is missing if someone opens this URL directly.
   const { order } = (useLocation().state ?? {}) as { order?: Order }
+  const title = order ? 'Order placed' : 'No order to show'
+  usePageTitle(title)
 
   // Moves keyboard and screen reader users to the result, as the button they pressed is gone.
   const heading = useRef<HTMLHeadingElement>(null)
@@ -14,7 +17,7 @@ export function ConfirmationPage() {
   return (
     <>
       <h2 ref={heading} tabIndex={-1} className="mt-4 text-xl font-bold">
-        {order ? 'Order placed' : 'No order to show'}
+        {title}
       </h2>
       {order && (
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
