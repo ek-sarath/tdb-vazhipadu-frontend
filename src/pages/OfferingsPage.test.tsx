@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
+import { apiConfig } from '../api/client'
 import { renderApp } from '../test/renderApp'
 
 test('asks the devotee to pick a temple, with none preselected', async () => {
@@ -51,4 +52,30 @@ test('changing temple clears the search', async () => {
 
   expect(await screen.findByText('Jaladhara')).toBeInTheDocument()
   expect(screen.getByLabelText('Search offerings')).toHaveValue('')
+})
+
+test('a failed temple load can be tried again', async () => {
+  apiConfig.failureRate = 1
+  renderApp()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the temples.')
+
+  apiConfig.failureRate = 0
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByLabelText('Temple')).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+test('a failed offerings load can be tried again', async () => {
+  renderApp()
+  const picker = await screen.findByLabelText('Temple')
+
+  apiConfig.failureRate = 1
+  await userEvent.selectOptions(picker, 'Sree Krishna Temple')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the offerings.')
+
+  apiConfig.failureRate = 0
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByText('Pushpanjali')).toBeInTheDocument()
 })

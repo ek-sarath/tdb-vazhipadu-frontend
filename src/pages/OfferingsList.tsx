@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { getOfferings } from '../api/temples'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { formatRupees } from '../lib/money'
 
 export function OfferingsList({ templeId }: { templeId: string }) {
@@ -9,6 +10,10 @@ export function OfferingsList({ templeId }: { templeId: string }) {
     queryKey: ['offerings', templeId],
     queryFn: () => getOfferings(templeId),
   })
+
+  if (offerings.isLoadingError) {
+    return <ErrorMessage message="Could not load the offerings." onRetry={offerings.refetch} />
+  }
 
   if (!offerings.data) {
     return (

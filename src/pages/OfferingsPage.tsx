@@ -1,11 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getTemples } from '../api/temples'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { OfferingsList } from './OfferingsList'
 
 export function OfferingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const temples = useQuery({ queryKey: ['temples'], queryFn: getTemples })
+
+  if (temples.isLoadingError) {
+    return <ErrorMessage message="Could not load the temples." onRetry={temples.refetch} />
+  }
 
   if (!temples.data) return <p role="status">Loading temples…</p>
 
