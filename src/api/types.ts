@@ -54,3 +54,15 @@ export interface OrdersPage {
   page: number
   totalPages: number
 }
+
+export interface CreateOrderRequest {
+  /** Identifies one attempt to order. Sending it again returns the same order. */
+  requestId: string
+  templeId: string
+  devoteeName: string
+  phone: string
+  nakshatra: string
+  offeringDate: string
+  /** No prices: the API uses its own. */
+  lines: { offeringId: string; quantity: number }[]
+}

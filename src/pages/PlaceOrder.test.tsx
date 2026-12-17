@@ -1,0 +1,57 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { apiConfig } from '../api/client'
+import { orders } from '../api/orders'
+import { getToday } from '../lib/dates'
+import { renderApp } from '../test/renderApp'
+
+/** Adds one Pushpanjali (₹30), then fills in the order form. */
+async function prepareOrder() {
+  renderApp('/?temple=krishna')
+  await userEvent.click(await screen.findByRole('button', { name: 'Add to cart: Pushpanjali' }))
+  await userEvent.click(screen.getByRole('link', { name: 'Cart (1)' }))
+  await userEvent.type(screen.getByLabelText("Devotee's name"), 'Anjali')
+  await userEvent.type(screen.getByLabelText('Phone number'), '9876543210')
+  await userEvent.selectOptions(screen.getByLabelText('Birth star (nakshatra)'), 'Rohini')
+  await userEvent.type(screen.getByLabelText('Date of the offering'), getToday())
+}
+
+test('double-clicking Place order creates one order, then confirms it and empties the cart', async () => {
+  const before = orders.length
+  await prepareOrder()
+  apiConfig.minDelayMs = apiConfig.maxDelayMs = 50
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Place order' }))
+
+  expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+  expect(orders).toHaveLength(before + 1)
+  expect(screen.getByText(orders[before]?.id ?? 'no order')).toBeInTheDocument()
+  expect(screen.getByText('₹30')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Cart (0)' })).toBeInTheDocument()
+})
+
+test('a failed order keeps the cart and form, and a retry works', async () => {
+  const before = orders.length
+  await prepareOrder()
+  apiConfig.failureRate = 1
+  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your order was not placed.')
+  expect(orders).toHaveLength(before)
+  expect(screen.getByText('Total: ₹30')).toBeInTheDocument()
+  expect(screen.getByLabelText("Devotee's name")).toHaveValue('Anjali')
+  expect(screen.getByLabelText('Phone number')).toHaveValue('9876543210')
+  expect(screen.getByLabelText('Birth star (nakshatra)')).toHaveValue('Rohini')
+  expect(screen.getByLabelText('Date of the offering')).toHaveValue(getToday())
+
+  apiConfig.failureRate = 0
+  await userEvent.click(screen.getByRole('button', { name: 'Place order' }))
+
+  expect(await screen.findByRole('heading', { name: 'Order placed' })).toBeInTheDocument()
+  expect(orders).toHaveLength(before + 1)
+})
+
+test('opening the confirmation page directly shows that there is no order', () => {
+  renderApp('/confirmation')
+  expect(screen.getByRole('heading', { name: 'No order to show' })).toBeInTheDocument()
+})

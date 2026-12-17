@@ -7,6 +7,7 @@ import App from '../App'
 import { apiConfig } from '../api/client'
 import { orders } from '../api/orders'
 import { createSeedOrders } from '../api/seedOrders'
+import { CartProvider } from '../cart/CartProvider'
 import { createQueryClient } from '../lib/queryClient'
 import { renderApp } from '../test/renderApp'
 
@@ -29,7 +30,9 @@ function openInBrowser() {
   return render(
     <QueryClientProvider client={createQueryClient()}>
       <BrowserRouter>
-        <App />
+        <CartProvider>
+          <App />
+        </CartProvider>
       </BrowserRouter>
     </QueryClientProvider>,
   )

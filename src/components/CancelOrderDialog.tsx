@@ -14,8 +14,6 @@ export function CancelOrderDialog({ order, onCancelled, onClose }: CancelOrderDi
 
   const cancellation = useMutation({
     mutationFn: () => cancelOrder(order.id),
-    // As for queries: don't wait silently when the browser reports being offline.
-    networkMode: 'always',
     onSuccess: (cancelledOrder) => {
       // Closing puts focus back on the row's Cancel button, so close before the button goes.
       dialog.current?.close()
