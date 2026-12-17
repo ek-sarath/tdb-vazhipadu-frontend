@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getTemples } from '../api/temples'
+import { OfferingsList } from './OfferingsList'
 
 export function OfferingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -32,7 +33,12 @@ export function OfferingsPage() {
         ))}
       </select>
 
-      {!temple && <p className="mt-4">Choose a temple to see its offerings.</p>}
+      {temple ? (
+        // The key gives each temple its own list, so search text does not carry over.
+        <OfferingsList key={temple.id} templeId={temple.id} />
+      ) : (
+        <p className="mt-4">Choose a temple to see its offerings.</p>
+      )}
     </>
   )
 }
